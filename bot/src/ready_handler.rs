@@ -28,22 +28,22 @@ pub async fn handle_ready(ctx: &SerenityContext, data: &Data) {
 }
 
 async fn start_watchers(ctx: &SerenityContext, data: &Data) {
-    let exilecon_livestream = Announcer::new(DateTime::from_naive_utc_and_offset(
-        NaiveDate::from_ymd_opt(2026, 11, 13)
+    let announcer = Announcer::new(DateTime::from_naive_utc_and_offset(
+        NaiveDate::from_ymd_opt(2026, 12, 11)
             .unwrap()
-            .and_hms_opt(19, 0, 0)
+            .and_hms_opt(18, 30, 0)
             .unwrap(),
         Utc,
     ))
-    .announcement(AppChannel::Poe1, |offset| {
-        with_emojis(&format!(" 3.30 стартует через {}! ", offset.label()))
+    .announcement(AppChannel::Poe2, |offset| {
+        with_emojis(&format!(" 1.0 стартует через {}! ", offset.label()))
     })
     .offsets(announce::event_offsets())
     .presence(true)
     .start(ctx);
 
     tokio::join!(
-        exilecon_livestream,
+        announcer,
         watch_status(
             || get_kroiya_status(ctx),
             |status| match status {
