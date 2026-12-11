@@ -31,7 +31,7 @@ async fn start_watchers(ctx: &SerenityContext, data: &Data) {
     let announcer = Announcer::new(DateTime::from_naive_utc_and_offset(
         NaiveDate::from_ymd_opt(2026, 12, 11)
             .unwrap()
-            .and_hms_opt(18, 30, 0)
+            .and_hms_opt(19, 0, 0)
             .unwrap(),
         Utc,
     ))
