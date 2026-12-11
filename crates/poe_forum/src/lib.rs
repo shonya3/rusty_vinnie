@@ -1,8 +1,10 @@
 use chrono::{DateTime, FixedOffset, Utc};
 use serde::{Deserialize, Serialize};
 
+pub use poe2::get_post_details as get_poe2_post_details;
 pub use post::get_post_details;
 
+pub mod poe2;
 pub mod post;
 
 /// Where to fetch forum thread data from.
@@ -27,6 +29,10 @@ pub async fn fetch_subforum_threads_list(
     subforum: Subforum,
     source: &ThreadSource,
 ) -> Result<Vec<NewsThreadInfo>, reqwest::Error> {
+    if let Some(tag) = subforum.poe2_tag() {
+        return poe2::fetch_posts(tag, subforum).await;
+    }
+
     match source {
         ThreadSource::Forum { time_offset } => {
             let url = match lang {
@@ -93,6 +99,26 @@ pub enum Subforum {
     EarlyAccessPatchNotesRu,
     EarlyAccessAnnouncementsEn,
     EarlyAccessAnnouncementsRu,
+    /// Path of Exile 2 news on the new pathofexile2.com website.
+    Poe2News,
+    /// Path of Exile 2 patch notes on the new pathofexile2.com website.
+    Poe2PatchNotes,
+}
+
+impl Subforum {
+    /// Tag id used by the pathofexile2.com community API, if this
+    /// subforum comes from the new PoE2 website.
+    pub fn poe2_tag(&self) -> Option<&'static str> {
+        match self {
+            Subforum::Poe2News => Some("announcement"),
+            Subforum::Poe2PatchNotes => Some("patch-notes"),
+            _ => None,
+        }
+    }
+
+    pub fn is_poe2_website(&self) -> bool {
+        self.poe2_tag().is_some()
+    }
 }
 
 impl std::fmt::Display for Subforum {
@@ -104,6 +130,8 @@ impl std::fmt::Display for Subforum {
             Subforum::EarlyAccessPatchNotesRu => f.write_str("2272"),
             Subforum::EarlyAccessAnnouncementsEn => f.write_str("2211"),
             Subforum::EarlyAccessAnnouncementsRu => f.write_str("2271"),
+            Subforum::Poe2News => f.write_str("poe2-announcement"),
+            Subforum::Poe2PatchNotes => f.write_str("poe2-patch-notes"),
         }
     }
 }
@@ -133,6 +161,35 @@ pub struct NewsThreadInfo {
     pub author: Option<String>,
     pub lang: WebsiteLanguage,
     pub subforum: Subforum,
+}
+
+impl NewsThreadInfo {
+    /// Last path segment of the thread URL.
+    fn url_id(&self) -> Option<&str> {
+        self.url.rsplit('/').next().filter(|id| !id.is_empty())
+    }
+
+    /// Id used by the Path of Exile Forum Reader site (`/thread/<id>`).
+    ///
+    /// PoE2 website posts use the `poe2-` prefix so they cannot collide
+    /// with legacy forum thread ids.
+    pub fn site_thread_id(&self) -> Option<String> {
+        let id = self.url_id()?;
+        if self.subforum.is_poe2_website() {
+            Some(format!("poe2-{id}"))
+        } else {
+            Some(id.to_string())
+        }
+    }
+
+    /// Post id on pathofexile2.com, if this is a new-site PoE2 thread.
+    pub fn poe2_post_id(&self) -> Option<&str> {
+        if self.subforum.is_poe2_website() {
+            self.url_id()
+        } else {
+            None
+        }
+    }
 }
 
 mod html {

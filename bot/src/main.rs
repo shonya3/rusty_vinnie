@@ -154,6 +154,8 @@ pub mod newsletters {
 
             let poe2 = PoeNewsletter::new(
                 vec![
+                    (WebsiteLanguage::En, Subforum::Poe2PatchNotes),
+                    (WebsiteLanguage::En, Subforum::Poe2News),
                     (WebsiteLanguage::En, Subforum::EarlyAccessPatchNotesEn),
                     (WebsiteLanguage::Ru, Subforum::EarlyAccessPatchNotesRu),
                     (WebsiteLanguage::En, Subforum::EarlyAccessAnnouncementsEn),

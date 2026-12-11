@@ -15,3 +15,6 @@ reqwest.workspace = true
 
 markdown = { path = "../markdown" }
 http = { path = "../http" }
+
+[dev-dependencies]
+tokio.workspace = true

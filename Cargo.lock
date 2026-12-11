@@ -1345,7 +1345,6 @@ name = "last_epoch_forum"
 version = "1.0.0"
 dependencies = [
  "chrono",
- "futures",
  "http 1.0.0",
  "markdown",
  "reqwest 0.12.15",
@@ -1945,6 +1944,7 @@ dependencies = [
  "scraper",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]

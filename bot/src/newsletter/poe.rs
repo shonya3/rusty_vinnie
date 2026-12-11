@@ -70,10 +70,16 @@ impl NewsItem for NewsThreadInfo {
 }
 
 pub async fn create_message(thread: &NewsThreadInfo) -> MessageWithThreadedDetails {
-    let post_details = http::text(&thread.url)
-        .await
-        .ok()
-        .and_then(|html| poe_forum::get_post_details(&html));
+    let post_details = match thread.poe2_post_id() {
+        Some(post_id) => poe_forum::get_poe2_post_details(post_id)
+            .await
+            .ok()
+            .flatten(),
+        None => http::text(&thread.url)
+            .await
+            .ok()
+            .and_then(|html| poe_forum::get_post_details(&html)),
+    };
 
     MessageWithThreadedDetails {
         message: CreateMessage::new().embed(create_summary_embed(thread, post_details.as_ref())),
@@ -87,9 +93,7 @@ pub fn create_summary_embed(
     post_details: Option<&PostDetails>,
 ) -> CreateEmbed {
     let site_url = thread
-        .url
-        .rsplit('/')
-        .next()
+        .site_thread_id()
         .map(|id| format!("https://poe-patch-notes.shonya3.workers.dev/thread/{id}"))
         .unwrap_or_else(|| thread.url.clone());
 
@@ -139,6 +143,8 @@ pub fn subforum_title(lang: WebsiteLanguage, subforum: Subforum) -> String {
         Subforum::EarlyAccessAnnouncementsEn | Subforum::EarlyAccessAnnouncementsRu => {
             ("PoE2 Announcements", "📣")
         }
+        Subforum::Poe2PatchNotes => ("PoE2 Patch Notes", "🆕"),
+        Subforum::Poe2News => ("PoE2 News", "📢"),
     };
 
     let lang_str = match lang {
